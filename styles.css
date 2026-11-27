@@ -152,6 +152,16 @@ main > section { position: relative; z-index: 1; }
 .thread { position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: visible; }
 .thread path { fill: none; stroke: var(--cobre); stroke-width: 1.6; stroke-linecap: round; opacity: .65; }
 
+/* Líneas laterales: decoración fija detrás del contenido, que se desvanece hacia el texto */
+.rail { display: none; position: fixed; top: 0; bottom: 0; z-index: 0; pointer-events: none; overflow: hidden;
+  width: clamp(6rem, calc((100vw - 1180px) / 2 + 2.2rem), 16rem); }
+.rail--l { left: 0;  -webkit-mask-image: linear-gradient(to right, #000 0, #000 30%, transparent 100%); mask-image: linear-gradient(to right, #000 0, #000 30%, transparent 100%); }
+.rail--r { right: 0; -webkit-mask-image: linear-gradient(to left,  #000 0, #000 30%, transparent 100%); mask-image: linear-gradient(to left,  #000 0, #000 30%, transparent 100%); }
+.rail svg { display: block; }
+.rail--r svg { transform: scaleX(-1); }
+.rail path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+@media (min-width: 1100px) { .rail { display: block; } }
+
 /* Entradas al hacer scroll (solo si hay JS; sin JS todo es visible) */
 .js [data-reveal] { opacity: 0; translate: 0 26px; transition: opacity .9s ease, translate .9s cubic-bezier(.2,.7,.2,1); transition-delay: var(--d, 0s); }
 .js [data-reveal].in { opacity: 1; translate: 0 0; }
@@ -311,7 +321,7 @@ main > section { position: relative; z-index: 1; }
 .form-status { min-height: 1.5em; font-size: .95rem; color: var(--cobre-claro); }
 
 /* ── Pie ──────────────────────────────────────────────────── */
-.footer { padding-block: clamp(2.5rem, 5vw, 4rem) 2.5rem; background: var(--papel); }
+.footer { position: relative; z-index: 1; padding-block: clamp(2.5rem, 5vw, 4rem) 2.5rem; background: var(--papel); }
 .footer-grid { display: grid; grid-template-columns: auto 1fr auto; gap: 1.5rem 2.5rem; align-items: center; }
 .sello { height: 8rem; width: auto; rotate: -3deg; filter: drop-shadow(0 12px 14px rgb(14 34 64 / .22)); }
 .footer-name { font-size: 1.05rem; }

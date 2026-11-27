@@ -60,6 +60,94 @@
     form.reset();
   });
 
+  /* ── Líneas laterales: ondas finas que fluyen con el scroll ──
+     Decoración pura (sin interacción). Cada línea se desplaza a su propia velocidad
+     (efecto de profundidad) y se curva según el "retraso" del scroll: al bajar rápido
+     se doblan y al detenerte se relajan. Estáticas si se pide menos movimiento. */
+  const rails = $$('.rail');
+  if (rails.length) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const ancho = matchMedia('(min-width: 1100px)');
+    // [x (fracción del ancho), amplitud, periodo, fase, factor de scroll, curvatura, color, grosor, opacidad]
+    const trazos = [
+      [0.10, 14, 760, 0.0, 0.22, 1.0, '--plata',   1.2, 0.60],
+      [0.24, 22, 620, 1.7, 0.38, 1.5, '--cobalto', 1.2, 0.38],
+      [0.38, 12, 880, 3.1, 0.30, 0.8, '--tinta',   1.0, 0.24],
+      [0.52, 26, 700, 4.4, 0.50, 1.2, '--cobre',   1.3, 0.42],
+      [0.66, 16, 540, 5.2, 0.18, 0.6, '--plata',   1.0, 0.50],
+    ];
+    let lineas = [], actual = scrollY, corriendo = false;
+    const token = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+
+    const pintar = (curva) => {
+      lineas.forEach((l) => {
+        const ty = -((actual * l.f) % l.P);
+        l.path.style.transform = `translate(${(curva * l.k).toFixed(2)}px, ${ty.toFixed(2)}px)`;
+      });
+    };
+
+    const construir = () => {
+      lineas = [];
+      rails.forEach((rail, lado) => {
+        rail.replaceChildren();
+        if (!ancho.matches) return;
+        const W = rail.clientWidth, vh = innerHeight, id = `fadeRail${lado}`;
+        const svg = document.createElementNS(NS, 'svg');
+        svg.setAttribute('width', W);
+        svg.setAttribute('height', vh);
+        svg.setAttribute('viewBox', `0 0 ${W} ${vh}`);
+        // Desvanecido vertical fijo respecto a la pantalla (arriba y abajo)
+        svg.innerHTML =
+          `<defs><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1">` +
+          `<stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".16" stop-color="#fff"/>` +
+          `<stop offset=".84" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>` +
+          `<mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${vh}">` +
+          `<rect width="${W}" height="${vh}" fill="url(#${id}g)"/></mask></defs>`;
+        const g = document.createElementNS(NS, 'g');
+        g.setAttribute('mask', `url(#${id})`);
+        svg.appendChild(g);
+
+        trazos.forEach(([fx, A, P, fase, f, k, col, w, op]) => {
+          let d = '';
+          for (let y = 0; y <= vh + P * 2; y += 12) {          // cubre la pantalla + dos periodos
+            const x = W * fx + A * Math.sin((y / P) * Math.PI * 2 + fase + lado * 1.3);
+            d += (y ? ' L' : 'M') + x.toFixed(1) + ' ' + y;
+          }
+          const path = document.createElementNS(NS, 'path');
+          path.setAttribute('d', d);
+          path.setAttribute('stroke', token(col));
+          path.setAttribute('stroke-width', w);
+          path.setAttribute('opacity', op);
+          g.appendChild(path);
+          lineas.push({ path, f, k, P });
+        });
+        rail.appendChild(svg);
+      });
+      actual = scrollY;
+      pintar(0);
+    };
+
+    const cuadro = () => {
+      const meta = scrollY;
+      actual += (meta - actual) * 0.085;                 // inercia suave
+      const retraso = meta - actual;                     // >0 al bajar, <0 al subir
+      pintar(Math.max(-18, Math.min(18, retraso * 0.06)));
+      if (Math.abs(retraso) > 0.3) requestAnimationFrame(cuadro);
+      else { corriendo = false; pintar(0); }
+    };
+    const despertar = () => {
+      if (reduce || corriendo || !lineas.length) return;
+      corriendo = true;
+      requestAnimationFrame(cuadro);
+    };
+
+    construir();
+    addEventListener('scroll', despertar, { passive: true });
+    let tr;
+    addEventListener('resize', () => { clearTimeout(tr); tr = setTimeout(construir, 250); });
+    ancho.addEventListener?.('change', construir);
+  }
+
   /* ── Todo lo que sigue necesita GSAP ── */
   if (!window.gsap || reduce) {
     // Sin movimiento: el hilo queda dibujado completo en reposo.
